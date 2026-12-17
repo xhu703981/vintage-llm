@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vintage LLM · A 350M Language Model from Pre-1940 Books</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Playfair+Display:ital,wght@0,700;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4ecd8; --paper2:#ece1c6; --ink:#2b2118; --ink2:#5a4a38;
+    --rule:#8a6d3b; --accent:#7a2e1f; --ok:#3e6b3a; --bad:#9a3b2a;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"EB Garamond",Georgia,"Times New Roman",serif; font-size:19px; line-height:1.55;
+    background:
+      radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(80,55,25,.18) 100%),
+      repeating-linear-gradient(0deg, rgba(120,90,40,.025) 0 2px, transparent 2px 5px),
+      var(--paper);
+    min-height:100vh;
+  }
+  .page{
+    max-width:760px; margin:28px auto; padding:44px 52px 40px;
+    background:linear-gradient(180deg,#f7f0df,#f2e9d2);
+    border:1px solid #c9b68c;
+    box-shadow:0 2px 0 #d8c7a0, 0 18px 40px rgba(60,40,15,.18);
+    position:relative;
+  }
+  .page::before{
+    content:""; position:absolute; inset:12px; border:1px solid rgba(138,109,59,.45); pointer-events:none;
+  }
+  header{text-align:center; position:relative}
+  .ornament{color:var(--rule); letter-spacing:.6em; font-size:15px; margin:4px 0}
+  h1{
+    font-family:"Playfair Display",Georgia,serif; font-weight:700;
+    font-size:52px; margin:6px 0 2px; letter-spacing:.02em; color:#3a2618;
+  }
+  .subtitle{font-style:italic; color:var(--ink2); font-size:21px; margin:0 0 6px}
+  .rule{border:0; border-top:1px solid var(--rule); width:60%; margin:14px auto; opacity:.7}
+  .desc{text-align:justify; hyphens:auto; color:#3a2e22; margin:14px 0 18px}
+  .desc .drop::first-letter{
+    font-family:"Playfair Display",serif; float:left; font-size:58px; line-height:.85; padding:4px 8px 0 0; color:var(--accent);
+  }
+  .status{
+    display:inline-flex; align-items:center; gap:8px; font-size:16px; color:var(--ink2);
+    border:1px solid rgba(138,109,59,.4); border-radius:999px; padding:2px 14px; background:rgba(255,255,255,.25);
+  }
+  .dot{width:10px;height:10px;border-radius:50%;background:#b0a080;display:inline-block}
+  .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
+  .dot.wait{animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+
+  section{position:relative; margin-top:22px}
+  label.lbl{display:block; font-variant:small-caps; letter-spacing:.12em; color:var(--rule); font-size:17px; margin-bottom:6px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px}
+  .chip{
+    font:inherit; font-size:17px; font-style:italic; cursor:pointer;
+    color:var(--ink); background:var(--paper2); border:1px solid #bfa878; border-radius:3px; padding:3px 12px;
+  }
+  .chip:hover{background:#e2d3b0}
+  textarea{
+    width:100%; min-height:92px; resize:vertical; font:inherit; font-size:21px; color:var(--ink);
+    background:rgba(255,252,242,.7); border:1px solid #bfa878; border-radius:3px; padding:10px 14px;
+    box-shadow:inset 0 1px 3px rgba(90,60,20,.12);
+  }
+  textarea:focus, input:focus{outline:2px solid rgba(122,46,31,.35)}
+  .controls{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin:18px 0 8px}
+  .ctrl{font-size:17px}
+  .ctrl .top{display:flex; justify-content:space-between; align-items:baseline}
+  .ctrl output{font-weight:600; color:var(--accent)}
+  input[type=range]{width:100%; accent-color:var(--accent)}
+  .note{font-size:16px; font-style:italic; color:var(--ink2); margin:4px 0 16px}
+  .actions{text-align:center; margin:8px 0 6px}
+  button.go{
+    font-family:"Playfair Display",serif; font-size:20px; letter-spacing:.08em; cursor:pointer;
+    color:#f6efdd; background:var(--accent); border:1px solid #5a1f14; border-radius:3px; padding:9px 38px;
+    box-shadow:0 2px 0 #5a1f14, 0 4px 10px rgba(60,30,10,.2);
+  }
+  button.go:hover:not(:disabled){background:#8d3826}
+  button.go:disabled{opacity:.7; cursor:progress}
+  .spinner{display:inline-block; width:14px; height:14px; border:2px solid rgba(246,239,221,.4); border-top-color:#f6efdd;
+    border-radius:50%; vertical-align:-2px; margin-right:8px; animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .outwrap{margin-top:26px}
+  .output{
+    min-height:110px; padding:18px 22px; font-size:22px; line-height:1.6;
+    background:rgba(255,252,242,.55); border-left:3px double var(--rule); border-right:3px double var(--rule);
+    white-space:pre-wrap;
+  }
+  .output .placeholder{color:#8d7a60; font-style:italic; font-size:19px}
+  .output .meta{display:block; margin-top:10px; font-size:15px; font-style:italic; color:var(--ink2)}
+  .msg{margin-top:12px; padding:10px 14px; border:1px solid #c9a15a; background:#f7edd0; color:#6b4a1a; font-size:17px; border-radius:3px}
+  .msg.err{border-color:#c08a7a; background:#f6e3da; color:#7a2e1f}
+  footer{margin-top:30px; text-align:center; font-size:16px; color:var(--ink2); position:relative}
+  footer a{color:var(--accent)}
+  @media (max-width:640px){
+    .page{margin:0; padding:34px 24px 30px; border:0}
+    h1{font-size:40px}
+    .controls{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div class="ornament">❦ ❦ ❦</div>
+    <h1>Vintage LLM</h1>
+    <p class="subtitle">A language model that has read only books from before 1940</p>
+    <hr class="rule">
+    <span class="status" id="status"><span class="dot wait" id="dot"></span><span id="statusText">Checking the model backend…</span></span>
+  </header>
+
+  <p class="desc"><span class="drop">Vintage LLM</span> is a 359.8M-parameter decoder-only Transformer trained from scratch on 8.4&nbsp;billion tokens drawn from 40,629 public-domain books published in 1940 or earlier. Text is decoded with contrastive search (α&nbsp;=&nbsp;0.6), and generation stops at the end of the sentence, in the manner of a period writer finishing a line. The model is served on Akash, a decentralized GPU/CPU cloud.</p>
+
+  <section>
+    <label class="lbl">Try a line</label>
+    <div class="chips" id="chips">
+      <button class="chip" type="button">The key to happiness</button>
+      <button class="chip" type="button">Romantic love is</button>
+      <button class="chip" type="button">The old man walked slowly toward the</button>
+    </div>
+
+    <label class="lbl" for="prompt">Your prompt</label>
+    <textarea id="prompt" maxlength="1000" placeholder="Begin a sentence…">The key to happiness</textarea>
+
+    <div class="controls">
+      <div class="ctrl">
+        <div class="top"><label for="maxtok">Max tokens</label><output id="maxtokOut">80</output></div>
+        <input type="range" id="maxtok" min="1" max="256" step="1" value="80">
+      </div>
+      <div class="ctrl">
+        <div class="top"><label for="topk">Top-k</label><output id="topkOut">4</output></div>
+        <input type="range" id="topk" min="1" max="20" step="1" value="4">
+      </div>
+      <div class="ctrl">
+        <div class="top"><label for="temp">Temperature</label><output id="tempOut">1.0</output></div>
+        <input type="range" id="temp" min="0.1" max="2.0" step="0.1" value="1.0">
+      </div>
+    </div>
+    <p class="note">Recommended: keep the default settings (max tokens 80, top-k 4, temperature 1.0). Larger top-k or temperature values tend to produce stranger text.</p>
+
+    <div class="actions">
+      <button class="go" id="generate" type="button">Generate</button>
+    </div>
+    <div id="notice"></div>
+
+    <div class="outwrap">
+      <label class="lbl">The page continues</label>
+      <div class="output" id="output"><span class="placeholder">The continuation will appear here.</span></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="ornament">❦</div>
+    <a href="https://huggingface.co/RobinHU73/vintage-llm-350m" target="_blank" rel="noopener">Model on Hugging Face</a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/xhu703981/Pre-Internet-LLM-" target="_blank" rel="noopener">Training code on GitHub</a>
+  </footer>
+</main>
+
+<script>
+  // ============================================================
+  // BACKEND URL — update this after every Akash redeploy.
+  // It can also be overridden for testing with ?api=https://...
+  // ============================================================
+  const API_BASE = "https://dtrrvu5719c695hdtskpfovcp4.ingress.froggy-servers.com";
+
+  (function () {
+    const params = new URLSearchParams(location.search);
+    const override = params.get("api");
+    const base = (override || API_BASE).replace(/\/+$/, "");
+
+    const $ = (id) => document.getElementById(id);
+    const promptEl = $("prompt"), out = $("output"), btn = $("generate"), notice = $("notice");
+    const sliders = [
+      ["maxtok", "maxtokOut", (v) => String(parseInt(v, 10))],
+      ["topk", "topkOut", (v) => String(parseInt(v, 10))],
+      ["temp", "tempOut", (v) => Number(v).toFixed(1)],
+    ];
+    sliders.forEach(([id, oid, fmt]) => {
+      const s = $(id), o = $(oid);
+      const sync = () => { o.value = fmt(s.value); };
+      s.addEventListener("input", sync); sync();
+    });
+
+    document.querySelectorAll("#chips .chip").forEach((c) => {
+      c.addEventListener("click", () => { promptEl.value = c.textContent.trim(); promptEl.focus(); });
+    });
+
+    const OFFLINE_MSG = "The demo backend is paused to save cost. Please check back later, or contact the author to start it.";
+    let backendOnline = null;
+
+    function setStatus(state, text) {
+      const dot = $("dot");
+      dot.className = "dot " + state;
+      $("statusText").textContent = text;
+    }
+    function showNotice(text, isErr) {
+      notice.innerHTML = "";
+      if (!text) return;
+      const d = document.createElement("div");
+      d.className = "msg" + (isErr ? " err" : "");
+      d.textContent = text;
+      notice.appendChild(d);
+    }
+
+    async function checkHealth() {
+      setStatus("wait", "Checking the model backend…");
+      try {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), 15000);
+        const r = await fetch(base + "/health", { signal: ctl.signal, cache: "no-store" });
+        clearTimeout(t);
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const h = await r.json();
+        backendOnline = true;
+        const dev = h.device ? " · " + String(h.device).toUpperCase() : "";
+        setStatus("ok", "Model online" + dev);
+        showNotice("");
+      } catch (e) {
+        backendOnline = false;
+        setStatus("bad", "Model offline");
+        showNotice(OFFLINE_MSG, false);
+      }
+    }
+
+    function render(prompt, completion, meta) {
+      out.innerHTML = "";
+      const b = document.createElement("b");
+      b.textContent = prompt;
+      out.appendChild(b);
+      out.appendChild(document.createTextNode(completion));
+      if (meta) {
+        const m = document.createElement("span");
+        m.className = "meta";
+        m.textContent = meta;
+        out.appendChild(m);
+      }
+    }
+
+    async function generate() {
+      const prompt = promptEl.value.trim();
+      if (!prompt) { showNotice("Please enter a prompt first.", true); promptEl.focus(); return; }
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Setting type…';
+      showNotice("");
+      const body = {
+        prompt: prompt,
+        max_new_tokens: parseInt($("maxtok").value, 10),
+        top_k: parseInt($("topk").value, 10),
+        temperature: parseFloat($("temp").value),
+      };
+      const started = performance.now();
+      try {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), 120000);
+        const r = await fetch(base + "/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: ctl.signal,
+        });
+        clearTimeout(t);
+        if (!r.ok) {
+          let detail = "";
+          try { detail = JSON.stringify(await r.json()); } catch (_) {}
+          throw new Error("HTTP " + r.status + (detail ? " " + detail : ""));
+        }
+        const data = await r.json();
+        const p = typeof data.prompt === "string" ? data.prompt : prompt;
+        let completion = "";
+        if (typeof data.completion === "string") completion = data.completion;
+        else if (typeof data.text === "string") completion = data.text.startsWith(p) ? data.text.slice(p.length) : " " + data.text;
+        const secs = ((performance.now() - started) / 1000).toFixed(1);
+        const meta = (data.tokens_generated != null ? data.tokens_generated + " tokens · " : "") + secs + " s";
+        render(p, completion, meta);
+        if (backendOnline === false) { backendOnline = true; setStatus("ok", "Model online"); }
+      } catch (e) {
+        const network = e instanceof TypeError || e.name === "AbortError";
+        if (network) {
+          backendOnline = false;
+          setStatus("bad", "Model offline");
+          showNotice(OFFLINE_MSG, false);
+        } else {
+          showNotice("Generation failed: " + e.message, true);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate";
+      }
+    }
+
+    btn.addEventListener("click", generate);
+    promptEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); generate(); }
+    });
+    checkHealth();
+  })();
+</script>
+</body>
+</html>
